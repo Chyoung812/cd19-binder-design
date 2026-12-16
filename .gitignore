@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/pdb/
+results/*
+!results/candidates.csv
+!results/gate_summary.png
+!results/passing_candidates.csv
+outputs/
+.DS_Store
