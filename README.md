@@ -265,11 +265,12 @@ Full table in `results/candidates.csv`.
 ### What the distribution says
 
 This is not the spread a sampling shortfall produces. All 20 sit at the ipTM floor
-within a 0.05 band, and their interface PAE spans 2.2 Å — effectively AlphaFold's
-maximum uncertainty — while pLDDT reaches 96.7. The binders fold confidently and no
-interface is predicted for any of them. RMSD here is measured after superposing on the
-target, so 25–73 Å means the predicted binder sits further from the target than its own
-diameter, not that it refolds into a different shape nearby.
+within a 0.05 band, and their interface PAE is bunched into a 2.2 Å window high on a
+scale that tops out near 31.75 Å, while pLDDT reaches 96.7. The binders fold
+confidently and no interface is predicted for any of them. RMSD is measured after
+superposing on the target, so 25–73 Å means the predicted binder
+sits further from the target than its own diameter, not that it refolds into a
+different shape nearby.
 
 Sequence composition points the same way: 86% of designed residues are E, A, L, K or R,
 with ~1% glycine and almost no aromatics. That is an idealised helical bundle — what the
