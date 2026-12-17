@@ -36,7 +36,7 @@
 <path d="M391.0,463 L396.0,472 L401.0,463 Z" fill="#9a9a9a"/>
 <rect x="196" y="474" width="400" height="58" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.6"/>
 <text x="216" y="498" font-size="15" font-weight="600" fill="#191919">gate</text>
-<text x="216" y="518" font-size="12.5" fill="#666666">pLDDT &gt;= 80 | ipTM &gt;= 0.7 | RMSD &lt; 2 A</text>
+<text x="216" y="518" font-size="12.5" fill="#666666">pLDDT &gt;= 80 | ipTM &gt;= 0.7 | RMSD &lt; 2 A | hotspot &lt;= 8 A</text>
 <text x="612" y="507.0" font-size="12.5" fill="#f47230">&#8594; candidates.csv</text>
 <line x1="396.0" y1="532" x2="396.0" y2="555" stroke="#9a9a9a" stroke-width="1.6"/>
 <path d="M391.0,551 L396.0,560 L401.0,551 Z" fill="#9a9a9a"/>

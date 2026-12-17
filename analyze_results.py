@@ -2,6 +2,9 @@
 
 게이트는 노트북과 같은 값을 쓴다. 통과 = 합성해 볼 가치가 있다는 뜻이지
 결합한다는 뜻이 아니다.
+
+지표 셋에 더해 바인더가 지정한 핫스팟에 닿았는지까지 본다. 거리 CSV 가 있으면
+같은 폴더에서 이름 규칙으로 찾아 쓰고, 없으면 통과 표기에 그 사실을 남긴다.
 """
 
 import argparse
@@ -19,6 +22,10 @@ DEFAULT_CSV = ROOT / "results" / "candidates.csv"
 PLDDT_MIN = 80.0
 IPTM_MIN = 0.7
 RMSD_MAX = 2.0
+# 네 번째 기준. 앞의 셋은 바인더가 접히는지와 계면이 잡히는지만 보고 그게 어느
+# 자리인지는 보지 않는다. 이 기준이 없을 때 지정한 에피토프에서 17 A 떨어진
+# 후보 3개가 통과로 보고됐다 (README §10).
+HOTSPOT_MAX = 8.0
 
 # 판정은 색이 아니라 마커 모양과 게이트 선이 나눈 위치로 읽는다.
 # 상태색 4종을 쓰면 적록색맹에서 good 과 critical 이 구분되지 않는다.
@@ -36,10 +43,22 @@ def verdict(row):
         return "fail: not the designed backbone"
     if row.iptm < IPTM_MIN:
         return "fail: interface"
+    dist = getattr(row, "min_ca_dist", None)
+    if dist is None or pd.isna(dist):
+        # 거리를 모르는 채로 "pass" 를 쓰지 않는다. 그 표기가 그대로 통과 목록에
+        # 실리면 에피토프를 확인했다는 뜻으로 읽힌다.
+        return "pass (epitope unverified)"
+    if dist > HOTSPOT_MAX:
+        return "fail: off-target"
     return "pass"
 
 
-def load(path):
+def distance_path_for(csv_path):
+    name = csv_path.name.replace("candidates", "backbone_hotspot_distance", 1)
+    return csv_path.parent / name
+
+
+def load(path, dist_path=None):
     df = pd.read_csv(path)
     df = df.rename(columns={"i_ptm": "iptm", "i_pae": "ipae"})
     need = {"plddt", "iptm", "rmsd"}
@@ -50,6 +69,16 @@ def load(path):
         df["plddt"] = df["plddt"] * 100
     if "seq" in df.columns:
         df["length"] = df["seq"].str.len()
+
+    if dist_path is None:
+        dist_path = distance_path_for(path)
+    if dist_path.exists() and "design" in df.columns:
+        dist = pd.read_csv(dist_path)[["design", "min_ca_dist"]]
+        df = df.merge(dist, on="design", how="left")
+        print(f"핫스팟 거리: {dist_path.name}")
+    else:
+        print(f"핫스팟 거리 없음 ({dist_path.name}) — 에피토프 기준을 적용하지 못한다")
+
     df["verdict"] = df.apply(verdict, axis=1)
     return df
 
@@ -57,25 +86,32 @@ def load(path):
 def summarise(df):
     print(f"후보 {len(df)}개\n")
     counts = df["verdict"].value_counts()
-    for name in ("pass", "fail: interface", "fail: folding",
+    for name in ("pass", "pass (epitope unverified)", "fail: off-target",
+                 "fail: interface", "fail: folding",
                  "fail: not the designed backbone"):
         if name in counts:
             print(f"  {name:34} {counts[name]:>3}")
     print()
 
-    cols = [c for c in ("design", "n", "plddt", "iptm", "rmsd", "ipae", "length")
-            if c in df.columns]
+    cols = [c for c in ("design", "n", "plddt", "iptm", "rmsd", "ipae",
+                        "min_ca_dist", "length") if c in df.columns]
     print("지표 요약")
     print(df[[c for c in cols if c not in ("design", "n")]]
           .describe().loc[["min", "50%", "max"]].round(2).to_string())
 
-    passed = df[df.verdict == "pass"].sort_values("iptm", ascending=False)
-    print(f"\n게이트 통과 (pLDDT>={PLDDT_MIN:.0f}, ipTM>={IPTM_MIN}, RMSD<{RMSD_MAX}): "
-          f"{len(passed)}개")
+    gate = (f"pLDDT>={PLDDT_MIN:.0f}, ipTM>={IPTM_MIN}, RMSD<{RMSD_MAX}, "
+            f"핫스팟<={HOTSPOT_MAX} A")
+    passed = df[df.verdict.str.startswith("pass")].sort_values("iptm", ascending=False)
+    print(f"\n게이트 통과 ({gate}): {len(passed)}개")
     if len(passed):
-        print(passed[cols].round(3).to_string(index=False))
+        print(passed[cols + ["verdict"]].round(3).to_string(index=False))
     else:
         print("  없음. 통과 0건도 보고할 결과다 — README 의 해석 항목을 보라.")
+
+    off = (df.verdict == "fail: off-target").sum()
+    if off:
+        print(f"\n앞의 세 기준은 넘었는데 에피토프를 벗어난 후보: {off}개")
+        print(df[df.verdict == "fail: off-target"][cols].round(3).to_string(index=False))
     return passed
 
 
@@ -83,7 +119,9 @@ def plot(df, out_path, simulated=False):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.6), width_ratios=[1.35, 1])
     fig.patch.set_facecolor("white")
 
-    is_pass = df.verdict == "pass"
+    is_pass = df.verdict.str.startswith("pass")
+    is_off = df.verdict == "fail: off-target"
+    rest = ~is_pass & ~is_off
 
     # --- 왼쪽: ipTM x pLDDT, 게이트가 나눈 영역 -----------------------------
     # 통과 영역은 두 기준을 모두 넘긴 우상단 사분면 하나뿐이다.
@@ -98,12 +136,17 @@ def plot(df, out_path, simulated=False):
     ax1.text(1.0 - 0.01, 100 - 0.8, "both thresholds cleared", ha="right", va="top",
              color=MUTED, fontsize=9)
 
-    ax1.scatter(df.loc[~is_pass, "iptm"], df.loc[~is_pass, "plddt"],
+    ax1.scatter(df.loc[rest, "iptm"], df.loc[rest, "plddt"],
                 s=70, facecolors="none", edgecolors=INK, lw=1.6,
-                marker="o", zorder=3, label=f"failed >=1 criterion ({(~is_pass).sum()})")
+                marker="o", zorder=3,
+                label=f"failed a confidence criterion ({rest.sum()})")
+    if is_off.any():
+        ax1.scatter(df.loc[is_off, "iptm"], df.loc[is_off, "plddt"],
+                    s=110, color=INK, lw=2.4, marker="x", zorder=4,
+                    label=f"confident, but off-target ({is_off.sum()})")
     ax1.scatter(df.loc[is_pass, "iptm"], df.loc[is_pass, "plddt"],
                 s=85, color=INK, edgecolors="white", lw=1.6,
-                marker="o", zorder=4, label=f"passed all three ({is_pass.sum()})")
+                marker="o", zorder=5, label=f"passed all four ({is_pass.sum()})")
 
     ax1.set_xlabel("ipTM  (interface confidence)", color=TEXT)
     ax1.set_ylabel("pLDDT  (fold confidence)", color=TEXT)
@@ -145,6 +188,8 @@ def plot(df, out_path, simulated=False):
         ax.tick_params(colors=MUTED, labelsize=9)
 
     note = "in silico confidence only - not a binding measurement"
+    if "min_ca_dist" not in df.columns:
+        note = "EPITOPE NOT CHECKED - no distance file. " + note
     if simulated:
         note = "SIMULATED DATA - layout check only. " + note
     fig.text(0.01, 0.015, note, color=MUTED, fontsize=8.5)
@@ -159,6 +204,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "gate_summary.png")
+    ap.add_argument("--distance", type=Path, default=None,
+                    help="핫스팟 거리 CSV. 기본값은 --csv 와 같은 이름 규칙으로 찾는다")
     ap.add_argument("--simulated", action="store_true",
                     help="입력이 더미임을 그림에 표시한다")
     args = ap.parse_args()
@@ -166,7 +213,7 @@ def main():
     if not args.csv.exists():
         sys.exit(f"없는 파일: {args.csv}\n먼저 노트북을 돌려 candidates.csv 를 받아라.")
 
-    df = load(args.csv)
+    df = load(args.csv, args.distance)
     passed = summarise(df)
     plot(df, args.out, simulated=args.simulated)
 

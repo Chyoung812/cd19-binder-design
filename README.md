@@ -275,7 +275,7 @@ domains that can expire. Anyone re-running this should expect to re-source DGL a
 |---|---|
 | `prep_target.py` | Fetches 7URV, extracts the FMC63 epitope, selects hotspots, strips tags, truncates, writes the target PDB and the contig/hotspot strings for the notebook. |
 | `notebooks/cd19_binder_pipeline.ipynb` | Single Colab notebook: RFdiffusion → ProteinMPNN → AlphaFold → gate → `results/candidates.csv`. Includes optional Drive backup so a reclaimed session does not lose finished backbones. |
-| `analyze_results.py` | Applies the gate locally, prints the summary table, writes `results/gate_summary.png`, and `results/passing_candidates.csv` if anything clears the gate. |
+| `analyze_results.py` | Applies the four-criterion gate locally, prints the summary table and any off-target candidates, and writes `results/gate_summary.png`. It pairs each `candidates*.csv` with the `backbone_hotspot_distance*.csv` of the same tag; with no distance file it labels verdicts `pass (epitope unverified)` rather than `pass`. |
 | `make_figures.py` | Redraws the two documentation figures from the deposited coordinates: `results/target_prep.png` and `results/pipeline_diagram.svg`. |
 | `data/target/` | Prepared targets: `cd19_fmc63.pdb` (full) and `cd19_fmc63_trim.pdb` (18 Å). |
 | `results/outputs*/` | The RFdiffusion backbones of all five runs, as generated — `outputs/`, `outputs_rep2/`, `outputs_rep3/` are the base checkpoint, `outputs_beta/` and `outputs_beta_s8/` the beta one. Chain A is the truncated target, chain B the binder; hotspot `C219` is renumbered to `A155` by ColabDesign's `fix_pdb`. |
@@ -488,7 +488,10 @@ That run was done: `use_beta_model=True`, `num_seqs=8`, 10 backbones, 80 candida
 | pLDDT–ipTM rank correlation | **−0.60** | **−0.06** |
 | **cleared the gate** | 0 | **3** |
 
-![The 8-sequence beta run: three candidates clear all three thresholds](results/gate_summary_beta_s8.png)
+![The 8-sequence beta run: three candidates clear both confidence thresholds but are marked off-target](results/gate_summary_beta_s8.png)
+
+The three crosses sit inside the cleared band on confidence alone. The next section is
+about where they actually are.
 
 The trade-off §9 described is gone. At two sequences per backbone, folding confidently
 and forming an interface were mutually exclusive (Spearman −0.60); at eight they are
@@ -556,6 +559,12 @@ Epitope contact is now a fourth criterion, applied to every future run:
 | `RMSD` (Cα) | < 2.0 Å |
 | `i_ptm` | ≥ 0.7 |
 | **min. binder–hotspot Cα distance** | **≤ 8 Å** |
+
+`analyze_results.py` and the notebook's gate cell both apply all four, and a candidate
+that clears the first three but misses the epitope is reported as `fail: off-target`
+rather than pooled with the folding failures. When no distance file is present the
+verdict reads `pass (epitope unverified)`, so a run that never measured the epitope
+cannot produce a bare `pass`.
 
 The five recorded runs are reported above against the gate they were run under, not
 rescored against this one. The threshold was raised, never lowered, and the counts

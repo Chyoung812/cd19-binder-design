@@ -8,7 +8,6 @@ results/*
 !results/candidates_rep3.csv
 !results/candidates_beta.csv
 !results/candidates_beta_s8.csv
-!results/passing_candidates.csv
 !results/backbone_hotspot_distance.csv
 !results/backbone_hotspot_distance_rep2.csv
 !results/backbone_hotspot_distance_rep3.csv

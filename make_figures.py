@@ -165,7 +165,7 @@ STAGES = [
     ("RFdiffusion", "10 backbones against C219-C222", "gpu", None),
     ("ProteinMPNN", "2 sequences per backbone (20)", "gpu", None),
     ("AlphaFold2", "refold + complex prediction", "gpu", None),
-    ("gate", "pLDDT >= 80 | ipTM >= 0.7 | RMSD < 2 A", "gpu", "candidates.csv"),
+    ("gate", "pLDDT >= 80 | ipTM >= 0.7 | RMSD < 2 A | hotspot <= 8 A", "gpu", "candidates.csv"),
     ("analyze_results.py", "summary table + figure", "local", "gate_summary.png"),
 ]
 
