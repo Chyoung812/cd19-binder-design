@@ -6,6 +6,15 @@ short list rather than to everything a generative model emits.
 
 Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 
+> **개요** — 무료 Colab T4 환경에서 CD19 미니 바인더(60–80 aa)를 설계·선별하는 재현 가능한
+> in silico 파이프라인입니다 (RFdiffusion → ProteinMPNN → AlphaFold2). 표적은 임상 CD19
+> CAR-T 항체 FMC63이 붙는 에피토프(PDB 7URV)입니다.
+>
+> **결과** — 사전에 고정한 게이트(pLDDT ≥ 80, RMSD < 2.0 Å, ipTM ≥ 0.7)로 후보 20개 중
+> 0개 통과. 지표 분포상 "접히기는 하나 계면이 형성되지 않는" 패턴까지 좁혔고, 원인을 가를
+> 백본 좌표는 남지 않아 미확인(N/A)으로 §8에 명시했습니다. 런타임 의존성이 끊긴 구간을
+> 복구한 과정은 §6에 기록했습니다.
+
 **TL;DR**
 
 - **Goal** — a first-pass in silico screen for 60–80 aa non-antibody binders against the
