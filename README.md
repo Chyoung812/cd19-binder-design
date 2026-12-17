@@ -185,6 +185,30 @@ The honest next step is wet-lab: express the shortlist and measure binding by SP
 flow cytometry. Until that happens, this is a screening pipeline with an untested
 screen.
 
+### Where this follows the standard method, and where it does not
+
+The method is the field's; the scale and the infrastructure are not.
+
+| | This project | A published campaign |
+|---|---|---|
+| **Model stack** | RFdiffusion → ProteinMPNN → AF2 with `initial_guess` | the same stack |
+| **Target preparation** | tags stripped, hotspots read off an antibody complex | the same principle |
+| **Pre-registered cutoffs** | pLDDT, RMSD, i_ptm fixed before the run | in silico filtering on AF2 interface confidence |
+| **Designs generated** | 10 backbones × 2 sequences = 20 | thousands, filtered down to ~95 ordered per target |
+| **Environment** | free Colab T4; dependencies fetched at runtime | pinned container images on owned or cloud GPUs |
+| **Validation after the gate** | none | re-prediction against the intact target, developability filters, then SPR or yeast display |
+
+Two of these differences matter more than the rest. **Scale** is the first: a campaign
+that generates thousands of backbones and orders ~95 is sampling a space this run
+touched 20 points of, so 0/20 carries far less information than 0/95 would
+([Watson et al. 2023](https://www.nature.com/articles/s41586-023-06415-8)). **Dependency
+pinning** is the second, and it is the one this project ran into directly — a container
+image would have made §6 a non-event, because the CUDA build and the Python version
+would have been baked in rather than fetched from a domain that expired.
+
+What the free tier does not change is the logic: the cutoffs were fixed before the run,
+and they were not moved afterwards.
+
 ---
 
 ## 6. Engineering notes
