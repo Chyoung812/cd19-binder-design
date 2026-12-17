@@ -6,12 +6,25 @@ short list rather than to everything a generative model emits.
 
 Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 
+**TL;DR**
+
+- **Goal** — a first-pass in silico screen for 60–80 aa non-antibody binders against the
+  same CD19 epitope (C219–C222) that the clinical CAR-T antibody FMC63 engages (PDB 7URV).
+- **Pipeline** — `prep_target.py` (18 Å truncation, 218 → 81 residues) → RFdiffusion →
+  ProteinMPNN → AlphaFold2 with `initial_guess` → a pre-registered gate
+  (pLDDT ≥ 80, RMSD < 2.0 Å, i_ptm ≥ 0.7).
+- **Engineering fix** — Colab's move to Python 3.13 and the expiry of the `data.dgl.ai`
+  domain both break the reference notebook; a Python 3.11 sidecar environment and a
+  CUDA binary injected from the Anaconda archive restore an end-to-end run on the free T4.
+- **Result** — 0 of 20 pilot candidates passed (10 backbones × 2 sequences): 16 off the
+  designed backbone, 4 below the pLDDT floor. The binders fold confidently (pLDDT up to
+  96.7) but form no interface (i_ptm 0.064–0.110).
+
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Chyoung812/cd19-binder-design/blob/main/notebooks/cd19_binder_pipeline.ipynb)
 
 ![Gate applied to the 20 candidates of the recorded run: all sit at the ipTM floor, none within 2 Å of the designed backbone](results/gate_summary.png)
 
-One run is recorded here, and **nothing cleared the gate** — 0 of 20. What that does and
-does not license you to conclude is set out in §8.
+What that result does and does not license you to conclude is set out in §8.
 
 ---
 
@@ -291,3 +304,12 @@ So the honest reading is narrow: on one 20-candidate run, against this epitope, 
 these settings, nothing reached a standard worth synthesising. A screen that rejects
 everything is still a screen reporting a result, and reporting it is the point of
 building the gate before the designs rather than after.
+
+### Next steps
+
+- **Measure what this run could not.** Re-run the same conditions on the current
+  notebook, which now copies each backbone to Drive as it is produced, and measure the
+  binder-to-hotspot distance straight out of RFdiffusion — the quantity left N/A above.
+- **Change one condition at a time.** Either move to the adjacent epitope patch
+  (157–168) instead of the convex β-hairpin turn at C219–C222, or keep the epitope and
+  switch to the `use_beta_model=True` checkpoint, and compare against this run.
