@@ -193,9 +193,8 @@ Stated plainly, because the gate is only meaningful alongside them.
   patches (157–168 and 217–223). This run targets the latter only.
 - **No developability screening.** Sequences were not assessed for expression,
   solubility, aggregation or immunogenicity.
-- **Small n.** 10 backbones × 2 sequences per run is demonstration scale, four runs
-  included. Published binder campaigns screen orders of magnitude more before selecting
-  anything.
+- **Small n.** 160 candidates from 50 backbones across five runs is demonstration scale.
+  Published binder campaigns screen orders of magnitude more before selecting anything.
 - **Structural caveats of the input.** 7URV is a 3.05 Å structure with three disordered
   gaps in CD19; the hotspot region itself is fully resolved.
 
@@ -211,8 +210,8 @@ The method is the field's; the scale and the infrastructure are not.
 |---|---|---|
 | **Model stack** | RFdiffusion → ProteinMPNN → AF2 with `initial_guess` | the same stack |
 | **Target preparation** | tags stripped, hotspots read off an antibody complex | the same principle |
-| **Pre-registered cutoffs** | pLDDT, RMSD, i_ptm fixed before the run | in silico filtering on AF2 interface confidence |
-| **Designs generated** | 10 backbones × 2 sequences = 20 | thousands, filtered down to ~95 ordered per target |
+| **Pre-registered cutoffs** | pLDDT, RMSD, i_ptm fixed before the run; epitope contact added after §10 | in silico filtering on AF2 interface confidence |
+| **Designs generated** | 160 across five runs (50 backbones × 2 or 8 sequences) | thousands, filtered down to ~95 ordered per target |
 | **Environment** | free Colab T4; dependencies fetched at runtime | pinned container images on owned or cloud GPUs |
 | **Validation after the gate** | none | re-prediction against the intact target, developability filters, then SPR or yeast display |
 
