@@ -10,13 +10,16 @@ Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 > in silico 파이프라인입니다 (RFdiffusion → ProteinMPNN → AlphaFold2). 표적은 임상 CD19
 > CAR-T 항체 FMC63이 붙는 에피토프(PDB 7URV)입니다.
 >
-> **결과** — 다섯 번의 실행, 후보 160개. 조건을 두 개 바꾸자(`use_beta_model`, 서열
-> 8개) 사전 등록 게이트를 통과한 후보가 처음으로 3건 나왔습니다. **그런데 그 3건은
-> 전부 겨냥한 에피토프에서 17.2 Å 떨어진 같은 백본에서 나왔습니다.** 게이트의 세 지표
-> (pLDDT·RMSD·ipTM)가 "어디에 붙었는가"를 측정하지 않는다는 것이 드러나, 핫스팟 접촉을
-> 네 번째 기준으로 추가했습니다. 그 기준으로는 160개 중 0개입니다. 게이트는 느슨해진 적이
-> 없고, 발견 경위와 두 기준의 통과 수를 모두 §10에 적었습니다. 런타임 의존성이 끊긴
-> 구간을 복구한 과정은 §6에 있습니다.
+> **결과** — 여섯 번의 실행, 후보 240개, 백본 60개. 사전 등록 게이트를 통과한 후보가
+> 3건 나왔지만, **그 3건은 전부 겨냥한 에피토프에서 17.2 Å 떨어진 백본에서 나왔습니다.**
+> 게이트의 세 지표(pLDDT·RMSD·ipTM)가 "어디에 붙었는가"를 재지 않는다는 뜻이라, 핫스팟
+> 접촉을 네 번째 기준으로 추가했습니다(§10). 그 기준으로는 240개 중 0개입니다.
+>
+> **최종 결과는 체크포인트에 따라 두 요건이 깨끗하게 갈린다는 것입니다**(§11). base
+> 체크포인트는 백본 40개 중 36개가 에피토프에 닿지만 후보 140개 중 신뢰도 기준을 넘은
+> 것이 0개이고, beta는 반대로 설계는 되는데 백본 20개 중 1개만 에피토프에 닿습니다.
+> 실패 지점은 서열 설계도 에피토프 선택도 아니고, **제자리에 가는 백본과 설계가 되는
+> 백본이 아직 겹치지 않는다**는 데 있습니다. 런타임 의존성 복구 과정은 §6에 있습니다.
 
 **TL;DR**
 
@@ -28,16 +31,16 @@ Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 - **Engineering fix** — Colab's move to Python 3.13 and the expiry of the `data.dgl.ai`
   domain both break the reference notebook; a Python 3.11 sidecar environment and a
   CUDA binary injected from the Anaconda archive restore an end-to-end run on the free T4.
-- **Result** — five runs, 160 candidates. Three cleared the gate above; **all three came
-  from one backbone sitting 17.2 Å off the specified epitope**, which is how the gate
-  turned out to be measuring folding and interface confidence but never *location*.
-  Epitope contact became a fourth criterion, and against the four-criterion gate the
-  count is 0 of 160 (§10).
-- **What the runs separate** — three base runs reproduce each other and put 26 of 30
-  backbones on the hotspot, locating the failure in sequence design; the beta checkpoint
-  fixes a 94% helical bias but takes every backbone off the epitope; eight sequences per
-  backbone instead of two removes the folding-vs-interface trade-off entirely
-  (rank correlation −0.60 → −0.06).
+- **Result** — six runs, 240 candidates, 60 backbones. Three cleared the gate above;
+  **all three came from one backbone sitting 17.2 Å off the specified epitope**, which is
+  how the gate turned out to be measuring folding and interface confidence but never
+  *location*. Epitope contact became a fourth criterion, and against it the count is
+  0 of 240 (§10).
+- **What the runs separate** — the two requirements split cleanly by checkpoint (§11):
+  **base** puts 36 of 40 backbones on the epitope and clears the confidence criteria
+  0 times in 140 candidates; **beta** clears them but lands 1 of 20 backbones on the
+  epitope. Quadrupling sequences per backbone rescues beta (0 → 14 candidates strong on
+  both confidence axes) and does nothing for base (0 → 0).
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Chyoung812/cd19-binder-design/blob/main/notebooks/cd19_binder_pipeline.ipynb)
 
@@ -193,7 +196,7 @@ Stated plainly, because the gate is only meaningful alongside them.
   patches (157–168 and 217–223). This run targets the latter only.
 - **No developability screening.** Sequences were not assessed for expression,
   solubility, aggregation or immunogenicity.
-- **Small n.** 160 candidates from 50 backbones across five runs is demonstration scale.
+- **Small n.** 240 candidates from 60 backbones across six runs is demonstration scale.
   Published binder campaigns screen orders of magnitude more before selecting anything.
 - **Structural caveats of the input.** 7URV is a 3.05 Å structure with three disordered
   gaps in CD19; the hotspot region itself is fully resolved.
@@ -211,7 +214,7 @@ The method is the field's; the scale and the infrastructure are not.
 | **Model stack** | RFdiffusion → ProteinMPNN → AF2 with `initial_guess` | the same stack |
 | **Target preparation** | tags stripped, hotspots read off an antibody complex | the same principle |
 | **Pre-registered cutoffs** | pLDDT, RMSD, i_ptm fixed before the run; epitope contact added after §10 | in silico filtering on AF2 interface confidence |
-| **Designs generated** | 160 across five runs (50 backbones × 2 or 8 sequences) | thousands, filtered down to ~95 ordered per target |
+| **Designs generated** | 240 across six runs (60 backbones × 2 or 8 sequences) | thousands, filtered down to ~95 ordered per target |
 | **Environment** | free Colab T4; dependencies fetched at runtime | pinned container images on owned or cloud GPUs |
 | **Validation after the gate** | none | re-prediction against the intact target, developability filters, then SPR or yeast display |
 
@@ -278,10 +281,10 @@ domains that can expire. Anyone re-running this should expect to re-source DGL a
 | `analyze_results.py` | Applies the four-criterion gate locally, prints the summary table and any off-target candidates, and writes `results/gate_summary.png`. It pairs each `candidates*.csv` with the `backbone_hotspot_distance*.csv` of the same tag; with no distance file it labels verdicts `pass (epitope unverified)` rather than `pass`. |
 | `make_figures.py` | Redraws the two documentation figures from the deposited coordinates: `results/target_prep.png` and `results/pipeline_diagram.svg`. |
 | `data/target/` | Prepared targets: `cd19_fmc63.pdb` (full) and `cd19_fmc63_trim.pdb` (18 Å). |
-| `results/outputs*/` | The RFdiffusion backbones of all five runs, as generated — `outputs/`, `outputs_rep2/`, `outputs_rep3/` are the base checkpoint, `outputs_beta/` and `outputs_beta_s8/` the beta one. Chain A is the truncated target, chain B the binder; hotspot `C219` is renumbered to `A155` by ColabDesign's `fix_pdb`. |
+| `results/outputs*/` | The RFdiffusion backbones of all six runs, as generated — `outputs/`, `outputs_rep2/`, `outputs_rep3/`, `outputs_base_s8/` are the base checkpoint, `outputs_beta/` and `outputs_beta_s8/` the beta one. Chain A is the truncated target, chain B the binder; hotspot `C219` is renumbered to `A155` by ColabDesign's `fix_pdb`. |
 | `results/backbone_hotspot_distance*.csv` | Binder-to-hotspot Cα distance measured on those backbones, written by the notebook as they are produced. This is the measurement that caught the epitope drift in §10. |
-| `results/candidates*.csv` | Gate results per run. The notebook tags the run condition into the filename — `_beta` for the beta checkpoint, `_s8` for eight sequences per backbone — so no two conditions overwrite each other; `_rep2`/`_rep3` were renamed by hand. |
-| `results/gate_summary_beta*.png` | The same gate plot for the beta runs — `analyze_results.py --csv results/candidates_beta_s8.csv --out results/gate_summary_beta_s8.png`. |
+| `results/candidates*.csv` | Gate results per run. The notebook tags the run condition into the filename, from the `run_label` form field or from the checkpoint and sequence count, and refuses any name already present on Drive — so no run can overwrite an earlier one's candidates, distances or backbones. `_rep2`/`_rep3` were renamed by hand, before that guard existed. |
+| `results/gate_summary_*.png` | The same gate plot for the other runs — `analyze_results.py --csv results/candidates_beta_s8.csv --out results/gate_summary_beta_s8.png`. |
 
 ### Reproducing
 
@@ -495,8 +498,9 @@ about where they actually are.
 
 The trade-off §9 described is gone. At two sequences per backbone, folding confidently
 and forming an interface were mutually exclusive (Spearman −0.60); at eight they are
-simply uncorrelated (−0.06), and 14 candidates do both. Sampling depth, not the
-backbone, was the binding constraint on sequence design.
+simply uncorrelated (−0.06), and 14 candidates do both. For *these* backbones, sampling
+depth was the binding constraint on sequence design — §11 runs the same test on the base
+backbones, where it is not.
 
 Three candidates cleared all three pre-registered thresholds:
 
@@ -566,17 +570,18 @@ rather than pooled with the folding failures. When no distance file is present t
 verdict reads `pass (epitope unverified)`, so a run that never measured the epitope
 cannot produce a bare `pass`.
 
-The five recorded runs are reported above against the gate they were run under, not
-rescored against this one. The threshold was raised, never lowered, and the counts
+Every recorded run is reported against the gate it was run under, not rescored against
+this one. The threshold was raised, never lowered, and the counts
 above state both figures.
 
 ### Where this leaves it
 
-Five runs, 160 candidates. Three cleared the original gate; none clears the revised one.
+At this point: five runs, 160 candidates. Three cleared the original gate; none clears
+the revised one.
 
-- Sampling depth was the limit on sequence design, and eight sequences per backbone
-  resolved it — pLDDT ≥ 80 went from 6 of 20 to 35 of 80, and the folding/interface
-  trade-off disappeared.
+- Sampling depth was the limit on sequence design *for the beta backbones*, and eight
+  sequences per backbone resolved it — pLDDT ≥ 80 went from 6 of 20 to 35 of 80, and the
+  folding/interface trade-off disappeared. §11 shows this does not generalise.
 - The beta checkpoint buys backbone diversity at the cost of hotspot adherence: 26 of 30
   base backbones reached the epitope, 0 of 10 beta ones did.
 - The two conditions that work are therefore in tension, and nothing in this project has
@@ -589,9 +594,84 @@ Five runs, 160 candidates. Three cleared the original gate; none clears the revi
   hotspot guidance is soft; whether raising it holds the backbones at C219–C222 without
   collapsing the diversity gain is untested.
 - **Eight sequences on the base backbones.** The base runs were sampled at two sequences
-  per backbone, and that depth has now been shown to be the limiting factor. The base
-  backbones *are* on-target; they have never been sampled deeply enough to say whether
-  their sequences are designable.
+  per backbone. The base backbones *are* on-target; they have never been sampled deeply
+  enough to say whether their sequences are designable. *(Run; §11.)*
 - **Filter during the run, not after.** The distance measurement runs on the backbones
   before sequence design starts. A backbone 17 Å off the epitope can be discarded there,
   before eight sequences and eight AlphaFold predictions are spent on it.
+
+---
+
+## 11. The two requirements separate cleanly by checkpoint
+
+The second item above was run: the base checkpoint, `num_seqs=8`, everything else fixed.
+10 backbones, 80 candidates. Secondary structure came back 92.9% helical, confirming the
+base checkpoint was the one applied.
+
+**These are the best-targeted backbones of the project.** All 10 put a residue within
+8 Å of C219–C222, at a median closest approach of 5.94 Å (range 4.30–7.45) — tighter
+than any previous run, and in the same band as FMC63 itself (4.3 Å).
+
+**Nothing cleared the gate, and nothing came close.**
+
+| | base, 2 seqs (run 1) | base, 8 seqs |
+|---|---|---|
+| pLDDT ≥ 80 | 16 of 20 (80%) | 52 of 80 (65%) |
+| ipTM — max | 0.110 | **0.181** |
+| RMSD — min (Å) | 25.5 | **11.07** |
+| pLDDT ≥ 80 **and** ipTM ≥ 0.2 | 0 | **0** |
+| cleared the gate | 0 | **0** |
+
+Quadrupling the sequences moved the best ipTM from 0.110 to 0.181 and the best RMSD from
+25.5 Å to 11.1 Å. Both are still far outside the thresholds — ipTM needs 0.7 and RMSD
+needs 2.0 Å. There is no trade-off left to resolve here either (rank correlation +0.24),
+because no candidate is good on both axes to begin with.
+
+### What the same change did to each checkpoint
+
+| 2 → 8 sequences per backbone | base | beta |
+|---|---|---|
+| pLDDT ≥ 80 | 80% → 65% | 30% → **44%** |
+| ipTM — max | 0.110 → 0.181 | 0.656 → **0.757** |
+| RMSD — min (Å) | 25.5 → 11.1 | 5.7 → **1.20** |
+| pLDDT ≥ 80 and ipTM ≥ 0.2 | 0 → **0** | 0 → **14** |
+
+The same intervention that unlocked the beta backbones does nothing for the base ones.
+Sequence sampling depth was never the project's limitation; it was the beta backbones'
+limitation.
+
+### The result, stated as a 2×2
+
+Six runs, 240 candidates, 60 backbones. Grouped by checkpoint, the two requirements
+separate without overlap:
+
+| | reached the epitope (≤ 8 Å) | cleared the three confidence criteria |
+|---|---|---|
+| **base** (4 runs, 140 candidates) | **36 of 40 backbones** | **0 of 140** |
+| **beta** (2 runs, 100 candidates) | **1 of 20 backbones** | **3 of 100** |
+
+The checkpoint decides which of the two requirements a run can satisfy, and no run has
+satisfied both. That is the project's result, and it is sharper than any of the
+individual runs: **the failure is not in sequence design, and not in epitope choice — it
+is that the backbones which land on the epitope and the backbones which are designable
+are, so far, disjoint sets.**
+
+### What this does and does not establish
+
+It establishes that, with this target, this truncation, this binder length range and
+these two checkpoints, the two requirements have not been met together in 240 candidates.
+
+It does not establish that they cannot be. The sample is small, one hotspot definition
+and one length window were used throughout, and the diffusion parameter that most
+directly addresses the split — hotspot weighting — has never been varied.
+
+### Next steps
+
+- **Hotspot weighting on the beta checkpoint.** Now the only remaining lead, and §11
+  narrows it: the base checkpoint cannot be rescued by sampling, so the question is
+  entirely whether the beta backbones can be pulled back onto C219–C222.
+- **Binder length.** Fixed at 60–80 aa for all six runs and never tested. A longer binder
+  has more surface to form an interface with, which is the axis base is failing on.
+- **Filter during the run, not after** — unchanged from §10, and now cheaper to justify:
+  60 backbones have been measured, and the measurement costs nothing next to the
+  sequence design that follows it.

@@ -72,7 +72,11 @@ def load(path, dist_path=None):
 
     if dist_path is None:
         dist_path = distance_path_for(path)
-    if dist_path.exists() and "design" in df.columns:
+    if "min_ca_dist" in df.columns:
+        # 노트북 게이트 셀이 이미 붙여 보낸 경우다. 한 번 더 merge 하면 _x/_y 로 갈려
+        # 거리를 아는 채로 "epitope unverified" 가 찍힌다.
+        print("핫스팟 거리: CSV 에 이미 들어 있다")
+    elif dist_path.exists() and "design" in df.columns:
         dist = pd.read_csv(dist_path)[["design", "min_ca_dist"]]
         df = df.merge(dist, on="design", how="left")
         print(f"핫스팟 거리: {dist_path.name}")
