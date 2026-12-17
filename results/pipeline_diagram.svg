@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="666" viewBox="0 0 760 666" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<rect width="760" height="666" fill="#ffffff"/>
+<rect x="28" y="25" width="140" height="76" rx="8" fill="#f4f4f4"/>
+<text x="98" y="67.0" text-anchor="middle" font-size="12.5" fill="#666666">source</text>
+<rect x="28" y="113" width="140" height="76" rx="8" fill="#f4f4f4"/>
+<text x="98" y="155.0" text-anchor="middle" font-size="12.5" fill="#666666">local</text>
+<rect x="28" y="201" width="140" height="340" rx="8" fill="#eaf3fd"/>
+<text x="98" y="375.0" text-anchor="middle" font-size="12.5" fill="#666666">free Colab T4</text>
+<rect x="28" y="553" width="140" height="76" rx="8" fill="#f4f4f4"/>
+<text x="98" y="595.0" text-anchor="middle" font-size="12.5" fill="#666666">local</text>
+<rect x="196" y="34" width="400" height="58" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="216" y="58" font-size="15" font-weight="600" fill="#191919">7URV</text>
+<text x="216" y="78" font-size="12.5" fill="#666666">CD19 + FMC63 scFv, 3.05 A</text>
+<line x1="396.0" y1="92" x2="396.0" y2="115" stroke="#9a9a9a" stroke-width="1.6"/>
+<path d="M391.0,111 L396.0,120 L401.0,111 Z" fill="#9a9a9a"/>
+<rect x="196" y="122" width="400" height="58" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="216" y="146" font-size="15" font-weight="600" fill="#191919">prep_target.py</text>
+<text x="216" y="166" font-size="12.5" fill="#666666">epitope + hotspots, tags stripped, 18 A crop</text>
+<text x="612" y="155.0" font-size="12.5" fill="#f47230">&#8594; cd19_fmc63_trim.pdb</text>
+<line x1="396.0" y1="180" x2="396.0" y2="203" stroke="#9a9a9a" stroke-width="1.6"/>
+<path d="M391.0,199 L396.0,208 L401.0,199 Z" fill="#9a9a9a"/>
+<rect x="196" y="210" width="400" height="58" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.6"/>
+<text x="216" y="234" font-size="15" font-weight="600" fill="#191919">RFdiffusion</text>
+<text x="216" y="254" font-size="12.5" fill="#666666">10 backbones against C219-C222</text>
+<line x1="396.0" y1="268" x2="396.0" y2="291" stroke="#9a9a9a" stroke-width="1.6"/>
+<path d="M391.0,287 L396.0,296 L401.0,287 Z" fill="#9a9a9a"/>
+<rect x="196" y="298" width="400" height="58" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.6"/>
+<text x="216" y="322" font-size="15" font-weight="600" fill="#191919">ProteinMPNN</text>
+<text x="216" y="342" font-size="12.5" fill="#666666">2 sequences per backbone (20)</text>
+<line x1="396.0" y1="356" x2="396.0" y2="379" stroke="#9a9a9a" stroke-width="1.6"/>
+<path d="M391.0,375 L396.0,384 L401.0,375 Z" fill="#9a9a9a"/>
+<rect x="196" y="386" width="400" height="58" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.6"/>
+<text x="216" y="410" font-size="15" font-weight="600" fill="#191919">AlphaFold2</text>
+<text x="216" y="430" font-size="12.5" fill="#666666">refold + complex prediction</text>
+<line x1="396.0" y1="444" x2="396.0" y2="467" stroke="#9a9a9a" stroke-width="1.6"/>
+<path d="M391.0,463 L396.0,472 L401.0,463 Z" fill="#9a9a9a"/>
+<rect x="196" y="474" width="400" height="58" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.6"/>
+<text x="216" y="498" font-size="15" font-weight="600" fill="#191919">gate</text>
+<text x="216" y="518" font-size="12.5" fill="#666666">pLDDT &gt;= 80 | ipTM &gt;= 0.7 | RMSD &lt; 2 A</text>
+<text x="612" y="507.0" font-size="12.5" fill="#f47230">&#8594; candidates.csv</text>
+<line x1="396.0" y1="532" x2="396.0" y2="555" stroke="#9a9a9a" stroke-width="1.6"/>
+<path d="M391.0,551 L396.0,560 L401.0,551 Z" fill="#9a9a9a"/>
+<rect x="196" y="562" width="400" height="58" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="216" y="586" font-size="15" font-weight="600" fill="#191919">analyze_results.py</text>
+<text x="216" y="606" font-size="12.5" fill="#666666">summary table + figure</text>
+<text x="612" y="595.0" font-size="12.5" fill="#f47230">&#8594; gate_summary.png</text>
+</svg>

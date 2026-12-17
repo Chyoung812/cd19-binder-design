@@ -6,5 +6,7 @@ results/*
 !results/candidates.csv
 !results/gate_summary.png
 !results/passing_candidates.csv
+!results/target_prep.png
+!results/pipeline_diagram.svg
 outputs/
 .DS_Store

@@ -6,6 +6,13 @@ short list rather than to everything a generative model emits.
 
 Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Chyoung812/cd19-binder-design/blob/main/notebooks/cd19_binder_pipeline.ipynb)
+
+![Gate applied to the 20 candidates of the recorded run: all sit at the ipTM floor, none within 2 Å of the designed backbone](results/gate_summary.png)
+
+One run is recorded here, and **nothing cleared the gate** — 0 of 20. What that does and
+does not license you to conclude is set out in §8.
+
 ---
 
 ## 1. Why this project
@@ -88,30 +95,17 @@ single residues:
 | Full antigen | 218 | 4 |
 | Truncated (18 Å) | 81 | 5 |
 
-This is a deliberate trade, not a free optimisation — see §5.
+![Cα trace of 7URV chain C before and after the cut, in the same projection: the 137 removed residues in grey, the 81 kept in blue, the C219–C222 hotspots marked](results/target_prep.png)
+
+This is a deliberate trade, not a free optimisation — see §5. Both panels above share one
+projection and frame, so what the cut removes is the difference between them. Plotted
+from the deposited Cα coordinates by `make_figures.py`.
 
 ---
 
 ## 3. Pipeline
 
-```
-7URV ──► prep_target.py ──► cd19_fmc63_trim.pdb + hotspots
-                                      │
-                                      ▼
-                            RFdiffusion   10 backbones
-                                      │
-                                      ▼
-                            ProteinMPNN   2 sequences per backbone (20 total)
-                                      │
-                                      ▼
-                            AlphaFold2    refold + complex prediction
-                                      │
-                                      ▼
-                            gate ──► results/candidates.csv
-                                      │
-                                      ▼
-                        analyze_results.py ──► summary + figure
-```
+![Pipeline: 7URV into prep_target.py locally, then RFdiffusion, ProteinMPNN, AlphaFold2 and the gate on a free Colab T4, then analyze_results.py locally](results/pipeline_diagram.svg)
 
 Steps 2–4 run through [ColabDesign](https://github.com/sokrypton/ColabDesign), which
 packages RFdiffusion, ProteinMPNN and AlphaFold behind one interface. Boltz-1 was
@@ -219,6 +213,7 @@ domains that can expire. Anyone re-running this should expect to re-source DGL a
 | `prep_target.py` | Fetches 7URV, extracts the FMC63 epitope, selects hotspots, strips tags, truncates, writes the target PDB and the contig/hotspot strings for the notebook. |
 | `notebooks/cd19_binder_pipeline.ipynb` | Single Colab notebook: RFdiffusion → ProteinMPNN → AlphaFold → gate → `results/candidates.csv`. Includes optional Drive backup so a reclaimed session does not lose finished backbones. |
 | `analyze_results.py` | Applies the gate locally, prints the summary table, writes `results/gate_summary.png`, and `results/passing_candidates.csv` if anything clears the gate. |
+| `make_figures.py` | Redraws the two documentation figures from the deposited coordinates: `results/target_prep.png` and `results/pipeline_diagram.svg`. |
 | `data/target/` | Prepared targets: `cd19_fmc63.pdb` (full) and `cd19_fmc63_trim.pdb` (18 Å). |
 
 ### Reproducing
@@ -240,7 +235,9 @@ top to bottom. Download `results/candidates.csv` and:
 ## 8. Results
 
 One run on a free-tier T4: 10 backbones, 2 sequences each, 20 candidates scored.
-Full table in `results/candidates.csv`, figure in `results/gate_summary.png`.
+Full table in `results/candidates.csv`.
+
+![Left: every candidate sits at the ipTM floor regardless of pLDDT. Right: RMSD to the designed backbone, none within the 2 Å band](results/gate_summary.png)
 
 **Nothing cleared the gate.** 16 candidates failed on backbone agreement
 (RMSD ≥ 2.0 Å), 4 on fold confidence (pLDDT < 80), 0 passed.
