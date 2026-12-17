@@ -515,7 +515,7 @@ in this run *all ten* beta backbones missed the epitope:
 | | base (30 backbones) | beta, 2 seqs | beta, 8 seqs |
 |---|---|---|---|
 | backbones with a residue within 8 Å of C219–C222 | 26 of 30 | 1 of 10 | **0 of 10** |
-| closest Cα distance, range | 3.6–11.4 Å | 7.9–19.8 Å | **15.63–19.56 Å** |
+| closest Cα distance, median (range) | 5.9 Å (4.1–20.8) | 16.5 Å (5.4–19.8) | **17.5 Å (15.6–19.6)** |
 
 So the gate certified three binders against a site the project never specified. Adding
 epitope contact as a fourth criterion removes all of them:
