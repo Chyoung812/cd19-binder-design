@@ -8,5 +8,8 @@ results/*
 !results/passing_candidates.csv
 !results/target_prep.png
 !results/pipeline_diagram.svg
-outputs/
+!results/backbone_hotspot_distance.csv
+!results/outputs/
+!results/outputs/*.pdb
+/outputs/
 .DS_Store
