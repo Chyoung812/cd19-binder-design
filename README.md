@@ -11,9 +11,10 @@ Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 > CAR-T 항체 FMC63이 붙는 에피토프(PDB 7URV)입니다.
 >
 > **결과** — 사전에 고정한 게이트(pLDDT ≥ 80, RMSD < 2.0 Å, ipTM ≥ 0.7)로 후보 20개 중
-> 0개 통과. 백본 10개를 다시 뽑아 재보니 전부 핫스팟에 4.1~6.6 Å로 닿아 있었고(7URV의
-> 실제 FMC63 계면이 4.3 Å), 따라서 실패 지점은 백본 생성이나 에피토프 선택이 아니라
-> 서열 설계 단계입니다. 런타임 의존성이 끊긴 구간을 복구한 과정은 §6에 기록했습니다.
+> 0개 통과. 같은 조건으로 한 번 더 돌려도 판정 내역(16/4/0)과 지표 중앙값이 그대로
+> 재현됐습니다. 백본 20개 중 17개가 핫스팟 8 Å 이내에 닿아 있어(7URV의 실제 FMC63 계면이
+> 4.3 Å), 실패 지점은 백본 생성이나 에피토프 선택이 아니라 서열 설계 단계입니다.
+> 런타임 의존성이 끊긴 구간을 복구한 과정은 §6에 기록했습니다.
 
 **TL;DR**
 
@@ -25,11 +26,11 @@ Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 - **Engineering fix** — Colab's move to Python 3.13 and the expiry of the `data.dgl.ai`
   domain both break the reference notebook; a Python 3.11 sidecar environment and a
   CUDA binary injected from the Anaconda archive restore an end-to-end run on the free T4.
-- **Result** — 0 of 20 pilot candidates passed (10 backbones × 2 sequences): 16 off the
-  designed backbone, 4 below the pLDDT floor. The binders fold confidently (pLDDT up to
-  96.7) but form no interface (i_ptm 0.064–0.110). Re-measuring the backbones shows all
-  10 contacting the hotspot at 4.1–6.6 Å, so the failure is in sequence design, not in
-  backbone placement or epitope choice.
+- **Result** — 0 of 20 passed, and a second independent run reproduced it exactly
+  (same 16 off-backbone / 4 folding split, medians within a few percent). The binders
+  fold confidently (pLDDT up to 96.7) but form no interface (i_ptm 0.055–0.110).
+  Measuring the backbones shows 17 of 20 contacting the hotspot, so the failure is in
+  sequence design, not in backbone placement or epitope choice.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Chyoung812/cd19-binder-design/blob/main/notebooks/cd19_binder_pipeline.ipynb)
 
@@ -263,8 +264,9 @@ domains that can expire. Anyone re-running this should expect to re-source DGL a
 | `analyze_results.py` | Applies the gate locally, prints the summary table, writes `results/gate_summary.png`, and `results/passing_candidates.csv` if anything clears the gate. |
 | `make_figures.py` | Redraws the two documentation figures from the deposited coordinates: `results/target_prep.png` and `results/pipeline_diagram.svg`. |
 | `data/target/` | Prepared targets: `cd19_fmc63.pdb` (full) and `cd19_fmc63_trim.pdb` (18 Å). |
-| `results/outputs/` | The 10 RFdiffusion backbones of the recorded run, as generated. Chain A is the truncated target, chain B the binder; hotspot `C219` is renumbered to `A155` by ColabDesign's `fix_pdb`. |
-| `results/backbone_hotspot_distance.csv` | Binder-to-hotspot Cα distance measured on those backbones, written by the notebook as they are produced (§8). |
+| `results/outputs/`, `results/outputs_rep2/` | The RFdiffusion backbones of the two runs, as generated. Chain A is the truncated target, chain B the binder; hotspot `C219` is renumbered to `A155` by ColabDesign's `fix_pdb`. |
+| `results/backbone_hotspot_distance*.csv` | Binder-to-hotspot Cα distance measured on those backbones, written by the notebook as they are produced (§8). |
+| `results/candidates_rep2.csv` | Gate results for the second run of the same conditions. A run with `use_beta_model=True` writes `*_beta.csv` instead, so the files never overwrite each other. |
 
 ### Reproducing
 
@@ -329,24 +331,45 @@ any AlphaFold step touches them. The first run could not answer it: only
 `candidates.csv` had been backed up, and the backbone PDBs were lost when the Colab
 session was reclaimed.
 
-**It has since been measured.** The diffusion step was re-run under the same conditions
-with the backbones copied to Drive as they were produced
-(`results/backbone_hotspot_distance.csv`, 10 backbones):
+**It has since been measured**, on two independent runs of the same conditions with the
+backbones copied to Drive as they were produced:
 
-| | min | median | max |
-|---|---|---|---|
-| Cα distance, binder to hotspot (Å) | 4.14 | 5.17 | 6.56 |
-| binder residues within 8 Å of a hotspot residue | 3 | 5 | 8 |
+| | run 1 | run 2 |
+|---|---|---|
+| sampled binder length | 75 aa | 65 aa |
+| Cα distance to hotspot — min / median / max (Å) | 4.14 / 5.17 / 6.56 | 4.98 / 6.19 / 20.79 |
+| backbones within 10 Å | 10 / 10 | 8 / 10 |
+| backbones with no residue inside 8 Å | 0 / 10 | 3 / 10 |
 
-**All 10 backbones contact the hotspot.** For scale, measuring the FMC63–CD19 interface
-in 7URV the same way gives 4.3 Å and 12 residues within 8 Å — so the generated backbones
-sit against the epitope at the same range as the clinical antibody does.
+**17 of the 20 backbones put a residue within 8 Å of the hotspot; 18 come within 10 Å.**
+For scale, measuring the FMC63–CD19 interface in 7URV the same way gives 4.3 Å and 12
+residues within 8 Å — so the backbones that do engage sit against the epitope at the
+same range as the clinical antibody does. Run 2 is less consistent than run 1, and its
+binders are 10 residues shorter; whether length drives that is not something these two
+runs can separate.
 
 That settles which stage failed. RFdiffusion did what it was asked: it put binders on
 C219–C222. The 25–73 Å RMSD appears only after ProteinMPNN assigns a sequence and
 AlphaFold re-folds it, which means the sequences do not support the backbones they were
 written for. It also removes the epitope from suspicion — a surface nothing could reach
-would not have produced ten backbones in contact with it.
+would not have produced seventeen backbones in contact with it.
+
+### The result reproduces
+
+Run 2 went through the full pipeline as well, and landed in the same place:
+
+| | run 1 | run 2 |
+|---|---|---|
+| pLDDT — min / median / max | 76.8 / 86.0 / 96.7 | 70.9 / 85.1 / 94.8 |
+| ipTM | 0.064 / 0.076 / 0.110 | 0.055 / 0.071 / 0.099 |
+| interface PAE (Å) | 25.3 / 26.9 / 27.5 | 25.9 / 26.8 / 28.1 |
+| RMSD (Å) | 25.5 / 53.6 / 73.6 | 31.4 / 50.0 / 70.9 |
+| verdict | 16 backbone, 4 folding, **0 pass** | 16 backbone, 4 folding, **0 pass** |
+
+Two runs that share no backbones and no sequences produce the same medians to within a
+few percent and the same 16/4/0 split. This is the condition's behaviour, not one
+unlucky draw — which is what makes it worth changing a condition rather than re-rolling
+the same one.
 
 One property of those backbones narrows the next condition. By Cα(i)–Cα(i+4) geometry
 they are **94% helical and 2% extended** — an almost pure helical bundle, matching the
@@ -354,7 +377,7 @@ they are **94% helical and 2% extended** — an almost pure helical bundle, matc
 switch checkpoints when the output is mostly helices, which makes `use_beta_model=True`
 the one condition worth changing first.
 
-So the honest reading is narrow but no longer open-ended: on one 20-candidate run,
+So the honest reading is narrow but no longer open-ended: across two 20-candidate runs,
 against this epitope, with these settings, nothing reached a standard worth
 synthesising, and the failure sits in sequence design rather than in backbone placement
 or epitope choice. A screen that rejects everything is still a screen reporting a
@@ -364,10 +387,12 @@ than after.
 ### Next steps
 
 - **Switch the checkpoint, keep everything else.** Re-run with `use_beta_model=True`
-  against the same epitope and compare ipTM and RMSD against this run. The backbones
-  here are 94% helical, and that is the checkpoint's documented remedy.
+  against the same epitope and compare ipTM and RMSD against these two. The backbones
+  are 94% and 95% helical across the two runs, and that is the checkpoint's documented
+  remedy.
 - **Leave the epitope alone for now.** Moving to the adjacent patch (157–168) was the
   other candidate change, but the distance measurement shows C219–C222 is reachable, so
   it is no longer the first thing to vary.
 - **Then raise `num_designs`.** Only once a condition produces candidates that survive
-  re-folding; 20 more of the present behaviour would add nothing.
+  re-folding. Two runs have already shown what this condition does; a third would not
+  add to it.

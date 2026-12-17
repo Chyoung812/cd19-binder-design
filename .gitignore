@@ -4,12 +4,16 @@ __pycache__/
 data/pdb/
 results/*
 !results/candidates.csv
+!results/candidates_rep2.csv
 !results/gate_summary.png
 !results/passing_candidates.csv
 !results/target_prep.png
 !results/pipeline_diagram.svg
 !results/backbone_hotspot_distance.csv
+!results/backbone_hotspot_distance_rep2.csv
 !results/outputs/
 !results/outputs/*.pdb
+!results/outputs_rep2/
+!results/outputs_rep2/*.pdb
 /outputs/
 .DS_Store
