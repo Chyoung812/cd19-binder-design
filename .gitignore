@@ -7,13 +7,16 @@ results/*
 !results/candidates_rep2.csv
 !results/candidates_rep3.csv
 !results/candidates_beta.csv
+!results/candidates_beta_s8.csv
 !results/passing_candidates.csv
 !results/backbone_hotspot_distance.csv
 !results/backbone_hotspot_distance_rep2.csv
 !results/backbone_hotspot_distance_rep3.csv
 !results/backbone_hotspot_distance_beta.csv
+!results/backbone_hotspot_distance_beta_s8.csv
 !results/gate_summary.png
 !results/gate_summary_beta.png
+!results/gate_summary_beta_s8.png
 !results/target_prep.png
 !results/pipeline_diagram.svg
 !results/outputs/
@@ -24,5 +27,7 @@ results/*
 !results/outputs_rep3/*.pdb
 !results/outputs_beta/
 !results/outputs_beta/*.pdb
+!results/outputs_beta_s8/
+!results/outputs_beta_s8/*.pdb
 /outputs/
 .DS_Store
