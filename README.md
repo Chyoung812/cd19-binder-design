@@ -6,26 +6,27 @@ short list rather than to everything a generative model emits.
 
 Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
 
-> **개요** — 무료 Colab T4 환경에서 CD19 미니 바인더(60–80 aa)를 설계·선별하는 재현 가능한
-> in silico 파이프라인입니다 (RFdiffusion → ProteinMPNN → AlphaFold2). 표적은 임상 CD19
-> CAR-T 항체 FMC63이 결합하는 에피토프(PDB 7URV)입니다.
+> **개요** — 무료 Colab T4 환경에서 CD19 미니바인더(60–80 aa)를 설계하고 선별하는 재현
+> 가능한 in silico 파이프라인입니다 (RFdiffusion → ProteinMPNN → AlphaFold2). 표적은 임상
+> CD19 CAR-T 항체 FMC63이 결합하는 에피토프(PDB 7URV)입니다.
 >
-> **결과** — 8회 실행해 백본 80개를 만들고, 거기서 후보 서열 400개를 얻었습니다. 실행 전에
-> 고정한 게이트의 세 지표(pLDDT·RMSD·ipTM)를 모두 통과한 후보는 3개였지만, **그 3개는 전부
-> 표적 에피토프에서 17.2 Å 떨어진 백본에서 나왔습니다.** 세 지표 모두 결합 위치를
-> 평가하지 않았기 때문입니다. 핫스팟 접촉을 네 번째 기준으로 추가했고(§10), 네 기준을
-> 모두 적용하면 통과한 후보는 400개 중 0개입니다.
+> **결과** — 총 8회 실행해 백본 80개를 만들고 후보 서열 400개를 얻었습니다. 실행 전에 정해둔
+> 게이트 기준 세 가지(pLDDT·RMSD·ipTM)를 모두 통과한 후보는 3개였지만, **셋 다 표적
+> 에피토프에서 17.2 Å 떨어진 백본에서 나왔습니다.** 세 지표 모두 결합 위치를 평가하지
+> 않았기 때문입니다. 핫스팟 접촉(8 Å 이내)을 네 번째 기준으로 추가했고(§10), 이 기준까지
+> 적용하면 통과한 후보는 400개 중 0개입니다.
 >
-> **최종 결론은 백본의 결합 위치가 설계 가능성을 좌우한다는 것입니다**(§12). 백본 80개를
-> 에피토프와의 거리로 나누면 **에피토프(C219–C222, 8 Å 이내)에 도달한 54개에서는 pLDDT 80
-> 이상이면서 ipTM 0.2 이상인 후보가 0개, 벗어난 26개에서는 18개가 나왔습니다.** 예외가
-> 없습니다. 체크포인트 두 개, 유도 potential, contig 순서 두 가지를 바꿔봤지만 결과는
-> 같았습니다.
+> **설계 성공 여부를 가른 것은 백본이 놓인 위치였습니다**(§12). 백본 80개를 에피토프와의
+> 거리로 나누면, **에피토프(C219–C222)에서 8 Å 이내인 백본 54개에서는 pLDDT 80 이상이면서
+> ipTM 0.2 이상인 후보가 0개, 에피토프를 벗어난 백본 26개에서는 후보 18개가 나왔습니다.**
+> 8회 전체에서 예외는 없었습니다. 체크포인트 두 가지, 핫스팟 유도 포텐셜, contig 순서 변경을
+> 모두 시험했지만 결과는 달라지지 않았습니다.
 >
-> 따라서 실패 원인은 서열 설계나 체크포인트가 아닙니다. **이 절단 조건과 길이 범위에서는
-> FMC63 에피토프에 놓인 백본에서 설계 가능한 서열이 나오지 않았습니다.** 대신 모델은 두 번의
-> 독립 실행에서 같은 대안 패치(C87–C95, C109–C125)를 찾아냈고, 위 기준을 만족한 후보 18개가
-> 모두 이 패치에서 나왔습니다. 런타임 의존성 복구와 교란 변수 통제 과정은 §6에 정리했습니다.
+> 따라서 실패 원인은 서열 설계 단계나 체크포인트 선택이 아닙니다. **표적을 18 Å로 자른 조건과
+> 60–80 aa 길이 범위에서는 FMC63 에피토프에 놓인 백본에서 기준을 만족하는 서열이 나오지
+> 않았습니다.** 대신 모델은 같은 대안 부위를 반복해서 찾아냈습니다. 후보 18개를 낸 백본 6개는
+> 서로 다른 두 실행에서 나왔는데도 C70–C71, C87, C109–C112를 모두 함께 접촉하고, 어느 것도
+> C219–C222에는 닿지 않습니다. 런타임 의존성 복구와 교란 변수 통제 과정은 §6에 정리했습니다.
 
 **TL;DR**
 
@@ -49,8 +50,9 @@ Runs end to end on a **free Google Colab T4 (15 GB)**. No paid GPU.
   on the same line.
 - **What that means** — the failure is not sequence design and not the checkpoint. The
   FMC63 epitope is not a designable site under these settings, and the model keeps
-  finding a different one: two independent runs converged on the same alternative patch
-  (C87–C95, C109–C125), the source of all 18 strong candidates.
+  finding a different one: the six backbones behind all 18 strong candidates came from
+  two different runs, yet every one of them contacts C70–C71, C87 and C109–C112, and none
+  of them touches C219–C222.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Chyoung812/cd19-binder-design/blob/main/notebooks/cd19_binder_pipeline.ipynb)
 
@@ -770,17 +772,20 @@ lands, and where it lands sets whether it can be designed.
 
 ### The model keeps finding the same other site
 
-The two off-target backbones that produced candidates — run 6's design 0 (17.21 Å) and
-run 8's design 3 (17.27 Å) — were generated under different contig orders in different
-runs. They contact **24 of the same CD19 residues** (Jaccard 0.57 over the 10 Å contact
-set): C70–C71, C87–C95 and C109–C125. Neither touches C219–C222.
+Six backbones produced the 18 strong candidates: designs 0, 4, 7, 8 and 9 of run 6, and
+design 3 of run 8 — two different contig orders in two different runs. Over the 10 Å Cα
+contact set, **all six contact C70–C71, C87 and C109–C112, and none of them touches
+C219–C222.** They are not one identical interface — pairwise overlap ranges from Jaccard
+0.28 to 0.78 — but they sit on the same face. Across the two runs, run 6's design 0
+(17.21 Å) and run 8's design 3 (17.27 Å) share **24 residues** (Jaccard 0.57): C70–C71,
+C87–C95 and C109–C125.
 
 ### What this does and does not establish
 
 It establishes that under this truncation, this hotspot definition and this 60–80 aa
 window, backbones placed on the FMC63 epitope have not yielded a designable sequence in
-400 candidates, while backbones on one specific alternative patch have yielded every
-strong candidate the project has produced.
+400 candidates, while backbones on one other face of CD19 have yielded every strong
+candidate the project has produced.
 
 It does not establish that the alternative patch is a usable binding site. Nothing here
 is a binding measurement, the patch was found by the model rather than chosen, and a
